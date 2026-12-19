@@ -1,0 +1,11 @@
+---
+import Base from '../layouts/Base.astro';
+import ExperienceList from '../components/ExperienceList.astro';
+import SkillsList from '../components/SkillsList.astro';
+---
+<Base title="About" description="Learn about Rishabh’s interests in software, electrical and computer engineering, and community projects.">
+  <div class="page-intro"><p class="eyebrow">About me</p><h1>Hi, I’m Rishabh<span class="accent">.</span></h1><p>I’m a curious developer and builder interested in the intersection of software, hardware and product design.</p></div>
+  <div class="about-grid"><div class="prose about-prose"><h2>What I’m interested in</h2><p>I enjoy turning an idea into something tangible. Sometimes that means writing code for an application. Other times it means designing a component, exploring a simulation or figuring out how a physical system behaves.</p><p>I’m especially interested in electrical and computer engineering, robotics, web development and the role technology can play in education. Outside of building things, I enjoy sports, travel and games.</p><p>Through this blog, I want to document the interesting parts of that journey, including the questions, experiments and things I learn along the way.</p></div><aside class="aside-card"><p class="eyebrow">Community</p><h2>$15,000<span class="accent">+</span></h2><p>Raised through Inspire U, which works to expand educational resources for underserved youth.</p></aside></div>
+  <section class="section" aria-labelledby="experience-title"><div class="section-header"><h2 id="experience-title">Experience</h2><a class="text-link" href="/resume/">View résumé ↗</a></div><ExperienceList /></section>
+  <section class="section" aria-labelledby="skills-title"><div class="section-header"><h2 id="skills-title">My toolkit</h2></div><SkillsList /></section>
+</Base>

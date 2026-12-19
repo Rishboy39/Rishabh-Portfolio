@@ -1,0 +1,6 @@
+---
+import { skills } from '../data/portfolio';
+---
+<div class="skills-grid">
+  {skills.map(group => <section class="skill-group"><h3>{group.title}</h3><ul class="tags">{group.items.map(skill => <li>{skill}</li>)}</ul></section>)}
+</div>

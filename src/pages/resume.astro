@@ -1,0 +1,13 @@
+---
+import Base from '../layouts/Base.astro';
+import ExperienceList from '../components/ExperienceList.astro';
+import SkillsList from '../components/SkillsList.astro';
+import { projects, profile } from '../data/portfolio';
+---
+<Base title="Résumé" description="Rishabh Menasinakayi’s professional experience, technical skills, leadership and selected projects.">
+  <div class="page-intro resume-intro"><p class="eyebrow">Résumé</p><h1>{profile.name}<span class="accent">.</span></h1><p>Software development, hardware prototyping, engineering design and community leadership.</p><button class="button secondary print-button" id="print-resume" hidden type="button">Print / Save as PDF <span aria-hidden="true">↗</span></button></div>
+  <section class="resume-section" aria-labelledby="resume-experience"><h2 id="resume-experience">Experience & leadership</h2><ExperienceList /></section>
+  <section class="resume-section" aria-labelledby="resume-projects"><h2 id="resume-projects">Selected projects</h2><div class="resume-projects">{projects.filter(project => project.featured || project.title === 'American Rocketry Challenge').map(project => <article><h3>{project.title}</h3>{project.highlight && <p class="organization">{project.highlight}</p>}<p>{project.summary}</p></article>)}</div></section>
+  <section class="resume-section" aria-labelledby="resume-skills"><h2 id="resume-skills">Technical skills</h2><SkillsList /></section>
+  <script>const printButton = document.querySelector<HTMLButtonElement>('#print-resume'); if (printButton) { printButton.hidden = false; printButton.addEventListener('click', () => window.print()); }</script>
+</Base>

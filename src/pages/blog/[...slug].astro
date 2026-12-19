@@ -1,0 +1,23 @@
+---
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import { type Post, formatDate, getPosts, postUrl, readingTime } from '../../lib/posts';
+
+export async function getStaticPaths() {
+  const posts = await getPosts();
+  return posts.map((post, index) => ({ params: { slug: post.id }, props: { post, next: posts[index + 1], previous: posts[index - 1] } }));
+}
+const { post, next, previous } = Astro.props as { post: Post; next?: Post; previous?: Post };
+const { Content } = await render(post);
+---
+<Base title={post.data.title} description={post.data.description} article>
+  <article class="article-shell">
+    <header class="article-header"><a class="text-link back-link" href="/blog/">← All posts</a><ul class="tags">{post.data.tags.map(tag => <li>{tag}</li>)}</ul><h1>{post.data.title}</h1><p class="article-description">{post.data.description}</p><div class="article-meta"><time datetime={post.data.date.toISOString()}>{formatDate(post.data.date)}</time><span>·</span><span>{readingTime(post)} min read</span></div></header>
+    <div class="prose article-content"><Content /></div>
+    <nav class="article-nav" aria-label="More posts">
+      {previous && <a href={postUrl(previous)}><span>← Newer post</span>{previous.data.title}</a>}
+      {next && <a href={postUrl(next)}><span>Older post →</span>{next.data.title}</a>}
+      {!previous && !next && <a href="/blog/">Back to all writing →</a>}
+    </nav>
+  </article>
+</Base>

@@ -1,0 +1,55 @@
+---
+import Base from '../../layouts/Base.astro';
+import PostRow from '../../components/PostRow.astro';
+import { getPosts } from '../../lib/posts';
+const posts = await getPosts();
+const tags = [...new Set(posts.flatMap(post => post.data.tags))].sort();
+---
+<Base title="Blog" description="Notes on software, engineering, building projects, and learning new things.">
+  <div class="page-intro blog-intro"><p class="eyebrow">The blog</p><h1>Notes from<br />the process<span class="accent">.</span></h1><p>Thoughts on software, engineering, projects and the things I’m figuring out as I go.</p></div>
+  {posts.length > 0 && <section class="blog-controls" aria-label="Filter posts" id="blog-controls" hidden>
+    <label for="post-search">Search posts</label><input id="post-search" type="search" placeholder="Search by title, topic, or keyword" autocomplete="off" />
+    <div class="filter-row" aria-label="Topics"><button type="button" class="filter active" data-filter="" aria-pressed="true">All</button>{tags.map(tag => <button type="button" class="filter" data-filter={tag} aria-pressed="false">{tag}</button>)}</div>
+    <p id="post-count" class="sr-only" aria-live="polite">{posts.length} {posts.length === 1 ? 'post' : 'posts'}</p>
+  </section>}
+  <section class="blog-list-section" aria-labelledby="posts-title"><div class="section-header"><h2 id="posts-title">All posts</h2><a class="text-link" href="/rss.xml">Subscribe via RSS ↗</a></div>
+    {posts.length ? <ul class="post-list" id="post-list">{posts.map(post => <PostRow post={post} />)}</ul> : <p>Posts are coming soon.</p>}
+    <p class="empty-state" id="no-posts" hidden>No posts match your search. Try a different topic or keyword.</p>
+  </section>
+  <script>
+    const controls = document.querySelector<HTMLElement>('#blog-controls');
+    const search = document.querySelector<HTMLInputElement>('#post-search');
+    const postList = [...document.querySelectorAll<HTMLElement>('[data-post]')];
+    const filters = [...document.querySelectorAll<HTMLButtonElement>('[data-filter]')];
+    const empty = document.querySelector<HTMLElement>('#no-posts');
+    const count = document.querySelector<HTMLElement>('#post-count');
+    let tag = '';
+    if (controls && search && empty && count) {
+      controls.hidden = false;
+      const update = () => {
+        const query = search.value.trim().toLowerCase();
+        let visible = 0;
+        for (const post of postList) {
+          const matchingTag = !tag || (post.dataset.tags ?? '').split(' | ').includes(tag);
+          const matchingQuery = !query || (post.dataset.search ?? '').toLowerCase().includes(query);
+          post.hidden = !(matchingTag && matchingQuery);
+          if (!post.hidden) visible += 1;
+        }
+        empty.hidden = visible !== 0;
+        count.textContent = `${visible} ${visible === 1 ? 'post' : 'posts'}`;
+      };
+      search.addEventListener('input', update);
+      for (const filter of filters) {
+        filter.addEventListener('click', () => {
+          tag = filter.dataset.filter ?? '';
+          filters.forEach(button => {
+            const active = button === filter;
+            button.classList.toggle('active', active);
+            button.setAttribute('aria-pressed', String(active));
+          });
+          update();
+        });
+      }
+    }
+  </script>
+</Base>
