@@ -21,7 +21,7 @@
       else if (command === 'help') append('Commands: whoami, skills, projects, about, blog, resume, home, surprise, clear.');
       else if (command === 'whoami') append('Rishabh Menasinakayi // software, hardware, and the space in between.');
       else if (command === 'skills') append('Python · Java · JavaScript · React · Arduino · CAD · Ansys');
-      else if (command === 'surprise') { append('✨ Cosmic anomaly detected. Orbital mode changed.'); document.querySelector<HTMLButtonElement>('[data-shape="wave"]')?.click(); document.querySelector('#orbital-stage')?.scrollIntoView({ block: 'center' }); }
+      else if (command === 'surprise') append('✨ You found the cosmic easter egg. Keep being curious.');
       else append(`Command not found: ${command}. Try help.`,'terminal-muted');
       while (output.children.length > 16) output.firstElementChild?.remove();
       output.scrollTop=output.scrollHeight;

@@ -17,6 +17,7 @@ const { title, description = profile.description, article = false } = Astro.prop
 const pageTitle = title ? `${title} · ${profile.name}` : `${profile.name} — Software & Engineering`;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+const isBlog = path === '/blog' || path.startsWith('/blog/');
 const navigation = [
   { label: 'Home', href: '/' },
   { label: 'Projects', href: '/projects/' },
@@ -31,7 +32,7 @@ const active = (href: string) => href === '/' ? path === '/' : path === href.sli
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#0a0a15" />
+    <meta name="theme-color" content={isBlog ? '#ffffff' : '#0a0a15'} />
     <meta name="description" content={description} />
     <meta property="og:type" content={article ? 'article' : 'website'} />
     <meta property="og:title" content={pageTitle} />
@@ -51,7 +52,7 @@ const active = (href: string) => href === '/' ? path === '/' : path === href.sli
       } catch {}
     </script>
   </head>
-  <body>
+  <body class:list={[isBlog && 'blog-page']}>
     <div class="ambient-space" aria-hidden="true"><div class="space-glow"></div><div class="space-stars"></div><div class="space-grid"></div></div>
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="site-header">
@@ -60,9 +61,9 @@ const active = (href: string) => href === '/' ? path === '/' : path === href.sli
         <nav aria-label="Main navigation" class="main-nav">
           {navigation.map(({ label, href }) => <a href={href} aria-label={label} aria-current={active(href) ? 'page' : undefined}>{label}</a>)}
         </nav>
-        <div class="header-actions"><button id="command-toggle" class="command-toggle" type="button" aria-label="Open command menu" hidden><span aria-hidden="true">⌘ K</span></button><button id="theme-toggle" class="theme-toggle" type="button" aria-label="Switch color theme" hidden>
+        <div class="header-actions"><button id="command-toggle" class="command-toggle" type="button" aria-label="Open command menu" hidden><span aria-hidden="true">⌘ K</span></button>{!isBlog && <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Switch color theme" hidden>
           <span class="theme-sun" aria-hidden="true">☀</span><span class="theme-moon" aria-hidden="true">☾</span>
-        </button></div>
+        </button>}</div>
       </div>
     </header>
     <main id="main" class:list={['shell', 'main-content', path === '/' && 'home-main']}><slot /></main>
@@ -107,7 +108,7 @@ const active = (href: string) => href === '/' ? path === '/' : path === href.sli
         document.addEventListener('keydown', event => { if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') { event.preventDefault(); menu.open ? menu.close() : show(); } });
       }
       document.addEventListener('pointerdown', event => {
-        if (matchMedia('(prefers-reduced-motion: reduce)').matches || !(event.target instanceof Element) || event.target.closest('a, button, input, canvas, dialog, form')) return;
+        if (document.body.classList.contains('blog-page') || matchMedia('(prefers-reduced-motion: reduce)').matches || !(event.target instanceof Element) || event.target.closest('a, button, input, canvas, dialog, form')) return;
         const burst = document.createElement('div');
         burst.className = 'star-burst';
         burst.style.left = `${event.clientX}px`;
