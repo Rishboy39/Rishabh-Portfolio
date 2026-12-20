@@ -6,7 +6,7 @@ const posts = await getPosts();
 const tags = [...new Set(posts.flatMap(post => post.data.tags))].sort();
 ---
 <Base title="Blog" description="Notes on software, engineering, building projects, and learning new things.">
-  <div class="page-intro blog-intro"><p class="eyebrow">The blog</p><h1>Notes from<br />the process<span class="accent">.</span></h1><p>Thoughts on software, engineering, projects and the things I’m figuring out as I go.</p></div>
+  <div class="page-intro blog-intro"><p class="eyebrow">~/blog // OPEN NOTEBOOK</p><h1>Brain dumps<span class="accent">_</span></h1><p>Thoughts on software, engineering, projects and the things I’m figuring out as I go.</p></div>
   {posts.length > 0 && <section class="blog-controls" aria-label="Filter posts" id="blog-controls" hidden>
     <label for="post-search">Search posts</label><input id="post-search" type="search" placeholder="Search by title, topic, or keyword" autocomplete="off" />
     <div class="filter-row" aria-label="Topics"><button type="button" class="filter active" data-filter="" aria-pressed="true">All</button>{tags.map(tag => <button type="button" class="filter" data-filter={tag} aria-pressed="false">{tag}</button>)}</div>

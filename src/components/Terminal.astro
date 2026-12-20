@@ -1,0 +1,33 @@
+<section class="terminal-panel" aria-labelledby="terminal-title">
+  <div class="terminal-top"><span class="terminal-dots" aria-hidden="true"><i></i><i></i><i></i></span><h2 id="terminal-title">rishabh@portfolio:~</h2><span>v.03</span></div>
+  <div class="terminal-output" id="terminal-output" aria-live="polite"><p><span class="terminal-prompt">$</span> whoami</p><p>Rishabh // developer, engineer, curious human.</p><p class="terminal-muted">Type <span>help</span> to explore.</p></div>
+  <form id="terminal-form" class="terminal-form" hidden><label for="terminal-input" class="terminal-prompt">❯<span class="sr-only"> Terminal command</span></label><input id="terminal-input" placeholder="type a command..." autocomplete="off" autocapitalize="off" spellcheck="false" /><button type="submit">↵ <span class="sr-only">Run command</span></button></form>
+  <div class="terminal-quick" id="terminal-quick" hidden><span>TRY:</span>{['help','projects','blog','skills','surprise'].map(command => <button type="button" data-terminal-command={command}>{command}</button>)}</div>
+</section>
+<script>
+  const form = document.querySelector<HTMLFormElement>('#terminal-form');
+  const input = document.querySelector<HTMLInputElement>('#terminal-input');
+  const output = document.querySelector<HTMLElement>('#terminal-output');
+  const quick = document.querySelector<HTMLElement>('#terminal-quick');
+  if (form && input && output && quick) {
+    const append = (value: string, className='') => { const p = document.createElement('p');p.className=className;p.textContent=value;output.append(p); };
+    const routes: Record<string,string> = { projects:'/projects/', about:'/about/',blog:'/blog/',resume:'/resume/',home:'/' };
+    const run = (raw: string) => {
+      const command = raw.trim().toLowerCase();
+      if (!command) return;
+      if (command === 'clear') { output.replaceChildren(); return; }
+      append(`❯ ${command}`,'terminal-prompt');
+      if (Object.hasOwn(routes,command)) { append(`Opening ${command}...`); window.location.assign(routes[command]); }
+      else if (command === 'help') append('Commands: whoami, skills, projects, about, blog, resume, home, surprise, clear.');
+      else if (command === 'whoami') append('Rishabh Menasinakayi // software, hardware, and the space in between.');
+      else if (command === 'skills') append('Python · Java · JavaScript · React · Arduino · CAD · Ansys');
+      else if (command === 'surprise') { append('✨ Cosmic anomaly detected. Orbital mode changed.'); document.querySelector<HTMLButtonElement>('[data-shape="wave"]')?.click(); document.querySelector('#orbital-stage')?.scrollIntoView({ block: 'center' }); }
+      else append(`Command not found: ${command}. Try help.`,'terminal-muted');
+      while (output.children.length > 16) output.firstElementChild?.remove();
+      output.scrollTop=output.scrollHeight;
+    };
+    form.hidden=false; quick.hidden=false;
+    form.addEventListener('submit', event => { event.preventDefault();run(input.value);input.value=''; });
+    quick.querySelectorAll<HTMLButtonElement>('[data-terminal-command]').forEach(button => button.addEventListener('click', () => run(button.dataset.terminalCommand ?? '')));
+  }
+</script>

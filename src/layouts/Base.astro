@@ -1,5 +1,10 @@
 ---
 import { profile } from '../data/portfolio';
+import '@fontsource/space-grotesk/latin-400.css';
+import '@fontsource/space-grotesk/latin-500.css';
+import '@fontsource/space-grotesk/latin-700.css';
+import '@fontsource/ibm-plex-mono/latin-400.css';
+import '@fontsource/ibm-plex-mono/latin-500.css';
 import '../styles/global.css';
 
 interface Props {
@@ -26,7 +31,7 @@ const active = (href: string) => href === '/' ? path === '/' : path === href.sli
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#f6f4ed" />
+    <meta name="theme-color" content="#0a0a15" />
     <meta name="description" content={description} />
     <meta property="og:type" content={article ? 'article' : 'website'} />
     <meta property="og:title" content={pageTitle} />
@@ -41,32 +46,38 @@ const active = (href: string) => href === '/' ? path === '/' : path === href.sli
     <title>{pageTitle}</title>
     <script is:inline>
       try {
-        const saved = localStorage.getItem('portfolio-theme');
-        document.documentElement.dataset.theme = saved === 'dark' || saved === 'light' ? saved : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        const saved = localStorage.getItem('portfolio-theme-v3');
+        document.documentElement.dataset.theme = saved === 'light' ? 'light' : 'dark';
       } catch {}
     </script>
   </head>
   <body>
+    <div class="ambient-space" aria-hidden="true"><div class="space-glow"></div><div class="space-stars"></div><div class="space-grid"></div></div>
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="site-header">
       <div class="shell header-inner">
-        <a class="brand" href="/" aria-label={`${profile.name}, home`}><span class="brand-mark">R<span>.</span></span><span class="brand-name">{profile.shortName}</span></a>
+        <a class="brand" href="/" aria-label={`${profile.name}, home`}><span class="brand-mark">R<span>/</span>M</span><span class="brand-name">rishabh<span class="accent">.exe</span></span></a>
         <nav aria-label="Main navigation" class="main-nav">
-          {navigation.map(({ label, href }) => <a href={href} aria-current={active(href) ? 'page' : undefined}>{label}</a>)}
+          {navigation.map(({ label, href }) => <a href={href} aria-label={label} aria-current={active(href) ? 'page' : undefined}>{label}</a>)}
         </nav>
-        <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Switch color theme" hidden>
+        <div class="header-actions"><button id="command-toggle" class="command-toggle" type="button" aria-label="Open command menu" hidden><span aria-hidden="true">⌘ K</span></button><button id="theme-toggle" class="theme-toggle" type="button" aria-label="Switch color theme" hidden>
           <span class="theme-sun" aria-hidden="true">☀</span><span class="theme-moon" aria-hidden="true">☾</span>
-        </button>
+        </button></div>
       </div>
     </header>
-    <main id="main" class="shell main-content"><slot /></main>
+    <main id="main" class:list={['shell', 'main-content', path === '/' && 'home-main']}><slot /></main>
     <footer class="site-footer">
       <div class="shell footer-inner">
-        <div><a class="footer-name" href="/">{profile.name}</a><p>Software, engineering & things I’m learning.</p></div>
+        <div><a class="footer-name" href="/">{profile.name}<span class="accent">_</span></a><p>Powered by curiosity & an unreasonable number of tabs.</p></div>
         <div class="footer-links"><a href={profile.github}>GitHub ↗</a><a href="/rss.xml">RSS ↗</a><a href="/resume/">Résumé</a></div>
         <span class="copyright">© {new Date().getUTCFullYear()}</span>
       </div>
     </footer>
+    <dialog id="command-dialog" class="command-dialog" aria-labelledby="command-heading">
+      <div class="command-top"><h2 id="command-heading">Jump to<span class="accent">_</span></h2><button type="button" id="command-close" aria-label="Close command menu">ESC</button></div>
+      <label for="command-search" class="sr-only">Search pages</label><input type="search" id="command-search" placeholder="Find a page..." autocomplete="off" />
+      <ul>{navigation.map(({label, href}, index) => <li data-command><a href={href}><span><span class="command-index">0{index + 1}</span>{label}</span><span>↗</span></a></li>)}<li data-command><a href={profile.github}><span><span class="command-index">06</span>GitHub</span><span>↗</span></a></li></ul>
+    </dialog>
     <script>
       const toggle = document.querySelector<HTMLButtonElement>('#theme-toggle');
       const root = document.documentElement;
@@ -76,10 +87,40 @@ const active = (href: string) => href === '/' ? path === '/' : path === href.sli
         updateLabel();
         toggle.addEventListener('click', () => {
           root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
-          try { localStorage.setItem('portfolio-theme', root.dataset.theme); } catch {}
+          try { localStorage.setItem('portfolio-theme-v3', root.dataset.theme); } catch {}
           updateLabel();
         });
       }
+      const menu = document.querySelector<HTMLDialogElement>('#command-dialog');
+      const openMenu = document.querySelector<HTMLButtonElement>('#command-toggle');
+      const closeMenu = document.querySelector<HTMLButtonElement>('#command-close');
+      const search = document.querySelector<HTMLInputElement>('#command-search');
+      if (menu && openMenu && closeMenu && search) {
+        const entries = [...menu.querySelectorAll<HTMLElement>('[data-command]')];
+        const show = () => { if (!menu.open) { search.value = ''; entries.forEach(entry => entry.hidden = false); menu.showModal(); search.focus(); } };
+        openMenu.hidden = false;
+        openMenu.addEventListener('click', show);
+        closeMenu.addEventListener('click', () => menu.close());
+        menu.addEventListener('click', event => { if (event.target === menu) menu.close(); });
+        search.addEventListener('input', () => { const query = search.value.toLowerCase().trim(); entries.forEach(entry => entry.hidden = !entry.textContent?.toLowerCase().includes(query)); });
+        search.addEventListener('keydown', event => { if (event.key === 'Enter') entries.find(entry => !entry.hidden)?.querySelector('a')?.click(); });
+        document.addEventListener('keydown', event => { if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') { event.preventDefault(); menu.open ? menu.close() : show(); } });
+      }
+      document.addEventListener('pointerdown', event => {
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches || !(event.target instanceof Element) || event.target.closest('a, button, input, canvas, dialog, form')) return;
+        const burst = document.createElement('div');
+        burst.className = 'star-burst';
+        burst.style.left = `${event.clientX}px`;
+        burst.style.top = `${event.clientY}px`;
+        burst.setAttribute('aria-hidden', 'true');
+        for (let i = 0; i < 7; i++) {
+          const spark = document.createElement('i');
+          spark.style.setProperty('--angle', `${i * 360 / 7}deg`);
+          burst.append(spark);
+        }
+        document.body.append(burst);
+        setTimeout(() => burst.remove(), 650);
+      });
     </script>
   </body>
 </html>

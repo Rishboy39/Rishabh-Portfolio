@@ -1,0 +1,141 @@
+<div class="orbital-lab" aria-label="Interactive orbital visualization">
+  <div class="orbital-top"><span><span class="live-dot"></span> ORBITAL LAB</span><span>FIG. 01 <span class="faint">/</span> LIVE</span></div>
+  <div class="orbital-stage" id="orbital-stage">
+    <div class="orbital-grid" aria-hidden="true"></div><div class="orbital-cross top-left" aria-hidden="true">+</div><div class="orbital-cross top-right" aria-hidden="true">+</div><div class="orbital-cross bottom-left" aria-hidden="true">+</div><div class="orbital-cross bottom-right" aria-hidden="true">+</div>
+    <div class="orbital-fallback" aria-hidden="true"></div><canvas id="orbital-canvas" aria-hidden="true"></canvas>
+    <span class="orbital-label label-axis" aria-hidden="true">X / Y / Z</span><span class="orbital-label label-model" id="orbital-label" aria-hidden="true">TORUS KNOT</span>
+  </div>
+  <div class="orbital-controls"><div class="orbital-modes" id="orbital-modes" hidden><button type="button" data-shape="knot" aria-pressed="true">KNOT</button><button type="button" data-shape="sphere" aria-pressed="false">ORB</button><button type="button" data-shape="wave" aria-pressed="false">WAVE</button></div><span id="orbital-hint" class="orbital-hint" hidden>DRAG TO ROTATE <span>↝</span></span></div>
+</div>
+
+<script>
+  type Point = { x: number; y: number; z: number };
+  type Shape = 'knot' | 'sphere' | 'wave';
+  const stage = document.querySelector<HTMLElement>('#orbital-stage');
+  const canvas = document.querySelector<HTMLCanvasElement>('#orbital-canvas');
+  const context = canvas?.getContext('2d');
+  const controls = document.querySelector<HTMLElement>('#orbital-modes');
+  const hint = document.querySelector<HTMLElement>('#orbital-hint');
+  const label = document.querySelector<HTMLElement>('#orbital-label');
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const tau = Math.PI * 2;
+  const names: Record<Shape, string> = { knot: 'TORUS KNOT', sphere: 'WIREFRAME ORB', wave: 'WAVE FIELD' };
+
+  function createGeometry(shape: Shape): Point[][] {
+    const rows: Point[][] = [];
+    if (shape === 'knot') {
+      const center = (t: number) => ({ x: (0.72 + 0.30 * Math.cos(3 * t)) * Math.cos(2 * t), y: (0.72 + 0.30 * Math.cos(3 * t)) * Math.sin(2 * t), z: 0.30 * Math.sin(3 * t) });
+      for (let line = 0; line < 14; line++) {
+        const angle = line / 14 * tau;
+        const row: Point[] = [];
+        for (let step = 0; step <= 172; step++) {
+          const t = step / 172 * tau;
+          const c = center(t);
+          const radius = .13;
+          row.push({ x: c.x + Math.cos(2 * t) * Math.cos(angle) * radius, y: c.y + Math.sin(2 * t) * Math.cos(angle) * radius, z: c.z + Math.sin(angle) * radius });
+        }
+        rows.push(row);
+      }
+      for (let step = 0; step < 48; step++) {
+        const t = step / 48 * tau;
+        const c = center(t);
+        rows.push(Array.from({ length: 17 }, (_, j) => ({ x: c.x + Math.cos(2*t)*Math.cos(j/16*tau)*.13, y: c.y + Math.sin(2*t)*Math.cos(j/16*tau)*.13, z: c.z + Math.sin(j/16*tau)*.13 })));
+      }
+    } else if (shape === 'sphere') {
+      for (let i = 1; i < 16; i++) {
+        const latitude = i / 16 * Math.PI;
+        rows.push(Array.from({ length: 73 }, (_, j) => ({x: Math.sin(latitude)*Math.cos(j/72*tau), y: Math.cos(latitude), z: Math.sin(latitude)*Math.sin(j/72*tau)})));
+      }
+      for (let i = 0; i < 24; i++) {
+        const longitude = i / 24 * tau;
+        rows.push(Array.from({ length: 41 }, (_, j) => ({ x: Math.sin(j/40*Math.PI)*Math.cos(longitude), y: Math.cos(j/40*Math.PI), z: Math.sin(j/40*Math.PI)*Math.sin(longitude) })));
+      }
+    } else {
+      const makePoint = (x: number, z: number) => ({ x, z, y: Math.sin(Math.hypot(x,z)*5.8)*.25 + Math.cos(x*4)*.11 });
+      for (let i = 0; i <= 18; i++) {
+        const amount = i/18*2-1;
+        rows.push(Array.from({length: 37}, (_, j) => makePoint(j/36*2-1, amount)));
+        rows.push(Array.from({length: 37}, (_, j) => makePoint(amount, j/36*2-1)));
+      }
+    }
+    return rows;
+  }
+
+  if (stage && canvas && context && controls && hint && label) {
+    const ctx = context;
+    const surface = canvas;
+    let geometry = createGeometry('knot');
+    let shape: Shape = 'knot';
+    let width = 0, height = 0, spin = .25, tilt = -.18, frame = 0, lastTime = 0;
+    let drag: { x: number; y: number } | null = null;
+    let visible = true;
+    const stars = Array.from({length: 65}, (_, i) => ({ x: ((i * 73.31) % 100) / 100, y: ((i * 47.93 + 17) % 100) / 100, radius: i % 6 === 0 ? 1.3 : .55 }));
+
+    const render = () => {
+      ctx.clearRect(0, 0, width, height);
+      const scale = Math.min(width, height) * .32;
+      const cx = width / 2, cy = height / 2;
+      const cosSpin = Math.cos(spin), sinSpin = Math.sin(spin);
+      const cosTilt = Math.cos(tilt), sinTilt = Math.sin(tilt);
+      const project = (p: Point) => {
+        const x = p.x*cosSpin + p.z*sinSpin;
+        const z0 = -p.x*sinSpin + p.z*cosSpin;
+        const y = p.y*cosTilt - z0*sinTilt;
+        const z = p.y*sinTilt + z0*cosTilt;
+        const perspective = 3.4/(3.4-z);
+        return { x: cx+x*scale*perspective, y: cy+y*scale*perspective, z };
+      };
+      for (const star of stars) {
+        ctx.fillStyle = '#d5e2ff63';
+        ctx.beginPath();ctx.arc(star.x*width, star.y*height, star.radius, 0, tau);ctx.fill();
+      }
+      const glow = ctx.createRadialGradient(cx,cy,0,cx,cy,scale*1.4);
+      glow.addColorStop(0,'#793cff24');glow.addColorStop(1,'#8b5cff00');
+      ctx.fillStyle=glow; ctx.fillRect(0,0,width,height);
+      ctx.lineWidth = .85;
+      for (const row of geometry) {
+        const projected = row.map(project);
+        for (let j = 1; j < projected.length; j++) {
+          const a = projected[j-1]; const b = projected[j];
+          const depth = Math.max(0, Math.min(1, (a.z+b.z+2.2)/4.4));
+          const hue = 190 + depth*85;
+          ctx.strokeStyle = `hsla(${hue}, 98%, 69%, ${.18+depth*.68})`;
+          ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+        }
+      }
+    };
+    const resize = () => {
+      width = surface.clientWidth; height = surface.clientHeight;
+      const ratio = Math.min(devicePixelRatio || 1, 2);
+      surface.width = Math.round(width*ratio); surface.height = Math.round(height*ratio);
+      ctx.setTransform(ratio,0,0,ratio,0,0); render();
+    };
+    const animate = (time: number) => {
+      const delta = lastTime ? Math.min(time-lastTime, 45) : 16;
+      lastTime = time;
+      if (visible && !document.hidden) { if (!drag) spin += delta*.00032; render(); }
+      frame = requestAnimationFrame(animate);
+    };
+    const syncMotion = () => { cancelAnimationFrame(frame); lastTime = 0; if (!motion.matches) frame = requestAnimationFrame(animate); else render(); };
+    const buttons = [...controls.querySelectorAll<HTMLButtonElement>('[data-shape]')];
+    buttons.forEach(button => button.addEventListener('click', () => {
+      shape = button.dataset.shape as Shape;
+      geometry = createGeometry(shape); label.textContent = names[shape];
+      tilt = shape === 'wave' ? -.68 : -.18;
+      buttons.forEach(item => item.setAttribute('aria-pressed', String(item === button))); render();
+    }));
+    surface.addEventListener('pointerdown', event => { drag = {x:event.clientX,y:event.clientY}; surface.setPointerCapture(event.pointerId); surface.classList.add('dragging'); });
+    surface.addEventListener('pointermove', event => {
+      if (!drag) return;
+      spin += (event.clientX-drag.x)*.015; tilt += (event.clientY-drag.y)*.013;
+      drag = {x:event.clientX,y:event.clientY};render();
+    });
+    const release = () => { drag=null;surface.classList.remove('dragging'); };
+    surface.addEventListener('pointerup',release);surface.addEventListener('pointercancel',release);surface.addEventListener('lostpointercapture',release);
+    new ResizeObserver(resize).observe(stage);
+    new IntersectionObserver(entries => { visible = entries[0]?.isIntersecting ?? true; }).observe(stage);
+    motion.addEventListener('change',syncMotion);
+    stage.classList.add('is-ready'); controls.hidden=false;hint.hidden=false;
+    resize();syncMotion();
+  }
+</script>
