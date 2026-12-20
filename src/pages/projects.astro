@@ -1,0 +1,10 @@
+---
+import Base from '../layouts/Base.astro';
+import ProjectCard from '../components/ProjectCard.astro';
+import { projects } from '../data/portfolio';
+---
+<Base title="Projects" description="Selected software, hardware, engineering and hackathon projects by Rishabh Menasinakayi.">
+  <div class="page-intro"><p class="eyebrow">Portfolio</p><h1>Things I’ve built<span class="accent">.</span></h1><p>From code on a screen to ideas on a workbench, here’s a collection of my projects, experiments and team builds.</p></div>
+  <section aria-labelledby="featured-projects"><div class="section-header"><h2 id="featured-projects">Selected projects</h2></div><div class="project-grid">{projects.filter(project => project.featured).map(project => <ProjectCard project={project} />)}</div></section>
+  <section class="section" aria-labelledby="archive-projects"><div class="section-header"><h2 id="archive-projects">More experiments</h2></div><div class="project-grid">{projects.filter(project => !project.featured).map(project => <ProjectCard project={project} />)}</div></section>
+</Base>

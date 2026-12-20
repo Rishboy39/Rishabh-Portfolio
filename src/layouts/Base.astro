@@ -1,0 +1,85 @@
+---
+import { profile } from '../data/portfolio';
+import '../styles/global.css';
+
+interface Props {
+  title?: string;
+  description?: string;
+  article?: boolean;
+}
+
+const { title, description = profile.description, article = false } = Astro.props;
+const pageTitle = title ? `${title} · ${profile.name}` : `${profile.name} — Software & Engineering`;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+const navigation = [
+  { label: 'Home', href: '/' },
+  { label: 'Projects', href: '/projects/' },
+  { label: 'About', href: '/about/' },
+  { label: 'Blog', href: '/blog/' },
+  { label: 'Résumé', href: '/resume/' },
+];
+const active = (href: string) => href === '/' ? path === '/' : path === href.slice(0, -1) || path.startsWith(href);
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f6f4ed" />
+    <meta name="description" content={description} />
+    <meta property="og:type" content={article ? 'article' : 'website'} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content={pageTitle} />
+    <meta name="twitter:description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="alternate" type="application/rss+xml" title={`${profile.name} — Blog`} href="/rss.xml" />
+    <title>{pageTitle}</title>
+    <script is:inline>
+      try {
+        const saved = localStorage.getItem('portfolio-theme');
+        document.documentElement.dataset.theme = saved === 'dark' || saved === 'light' ? saved : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      } catch {}
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="shell header-inner">
+        <a class="brand" href="/" aria-label={`${profile.name}, home`}><span class="brand-mark">R<span>.</span></span><span class="brand-name">{profile.shortName}</span></a>
+        <nav aria-label="Main navigation" class="main-nav">
+          {navigation.map(({ label, href }) => <a href={href} aria-current={active(href) ? 'page' : undefined}>{label}</a>)}
+        </nav>
+        <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Switch color theme" hidden>
+          <span class="theme-sun" aria-hidden="true">☀</span><span class="theme-moon" aria-hidden="true">☾</span>
+        </button>
+      </div>
+    </header>
+    <main id="main" class="shell main-content"><slot /></main>
+    <footer class="site-footer">
+      <div class="shell footer-inner">
+        <div><a class="footer-name" href="/">{profile.name}</a><p>Software, engineering & things I’m learning.</p></div>
+        <div class="footer-links"><a href={profile.github}>GitHub ↗</a><a href="/rss.xml">RSS ↗</a><a href="/resume/">Résumé</a></div>
+        <span class="copyright">© {new Date().getUTCFullYear()}</span>
+      </div>
+    </footer>
+    <script>
+      const toggle = document.querySelector<HTMLButtonElement>('#theme-toggle');
+      const root = document.documentElement;
+      if (toggle) {
+        const updateLabel = () => toggle.setAttribute('aria-label', root.dataset.theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode');
+        toggle.hidden = false;
+        updateLabel();
+        toggle.addEventListener('click', () => {
+          root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+          try { localStorage.setItem('portfolio-theme', root.dataset.theme); } catch {}
+          updateLabel();
+        });
+      }
+    </script>
+  </body>
+</html>

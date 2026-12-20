@@ -1,0 +1,16 @@
+---
+import type { Project } from '../data/portfolio';
+const { project } = Astro.props as { project: Project };
+const glyph = { terminal: '{ }', circuit: '⎓', race: '↗', grid: '▦', rocket: '↑', web: '⌘' }[project.visual];
+---
+<article class="project-card">
+  <div class:list={['project-art', `art-${project.visual}`]} aria-hidden="true">
+    <div class="art-lines"></div><span class="art-glyph">{glyph}</span><span class="art-category">{project.category}</span>
+  </div>
+  <div class="project-content">
+    <div class="project-heading"><h3>{project.title}</h3>{project.url && <a class="icon-link" href={project.url} aria-label={`View ${project.title} on GitHub`}>↗</a>}</div>
+    {project.highlight && <p class="project-highlight">{project.highlight}</p>}
+    <p>{project.summary}</p>
+    <ul class="tags" aria-label="Technologies">{project.stack.map(item => <li>{item}</li>)}</ul>
+  </div>
+</article>
